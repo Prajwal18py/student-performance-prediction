@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Performance Predictor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+    .navbar { background: #0f3460; }
+    .card  { border: none; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.09); }
+    .btn-predict { background: #0f3460; color: #fff; border: none; }
+    .btn-predict:hover { background: #e94560; color: #fff; }
+    .form-label { font-weight: 600; font-size: .88rem; color: #374151; }
+    .section-title { color: #0f3460; font-weight: 700; border-left: 4px solid #e94560; padding-left: 10px; }
+    .badge-pass    { background: #22c55e; }
+    .badge-risk    { background: #f59e0b; }
+    .badge-fail    { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark px-4 py-3 mb-4">
+  <span class="navbar-brand fw-bold fs-5">🎓 Student Exam Performance Predictor</span>
+  <span class="text-white-50 small">Random Forest · Accuracy 88.4%</span>
+</nav>
+
+<div class="container pb-5">
+
+  {% if error %}
+  <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <strong>Error:</strong> {{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- Single Prediction -->
+    <div class="col-lg-8">
+      <div class="card p-4">
+        <h5 class="section-title mb-4">Single Student Prediction</h5>
+        <form action="/predict" method="POST">
+          <div class="row g-3">
+
+            <div class="col-md-4">
+              <label class="form-label">Attendance %</label>
+              <input type="number" step="0.1" min="0" max="100" name="attendance_pct"
+                     class="form-control" placeholder="e.g. 78.5" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Mid-Term Score (out of 50)</label>
+              <input type="number" step="0.1" min="0" max="50" name="midterm_score"
+                     class="form-control" placeholder="e.g. 32" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Assignments Submitted (out of 10)</label>
+              <input type="number" min="0" max="10" name="assignments_submitted"
+                     class="form-control" placeholder="e.g. 8" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Study Hours / Day</label>
+              <input type="number" step="0.1" min="0" max="16" name="study_hours_per_day"
+                     class="form-control" placeholder="e.g. 3.5" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Participation Score (out of 10)</label>
+              <input type="number" step="0.1" min="0" max="10" name="participation_score"
+                     class="form-control" placeholder="e.g. 7" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Previous Semester GPA (out of 10)</label>
+              <input type="number" step="0.01" min="0" max="10" name="prev_gpa"
+                     class="form-control" placeholder="e.g. 7.4" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Number of Absences</label>
+              <input type="number" min="0" max="60" name="absences"
+                     class="form-control" placeholder="e.g. 5" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Gender</label>
+              <select name="gender" class="form-select" required>
+                <option value="" disabled selected>Select</option>
+                {% for g in genders %}
+                <option value="{{ g }}">{{ g }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Department</label>
+              <select name="department" class="form-select" required>
+                <option value="" disabled selected>Select</option>
+                {% for d in departments %}
+                <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+          </div>
+          <div class="mt-4">
+            <button type="submit" class="btn btn-predict px-5 py-2 fw-bold">
+              🔍 Predict Performance
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Batch Upload + Info -->
+    <div class="col-lg-4 d-flex flex-column gap-4">
+
+      <div class="card p-4">
+        <h5 class="section-title mb-3">Batch Prediction (CSV)</h5>
+        <p class="text-muted small">Upload a CSV with columns:<br>
+          <code>attendance_pct, midterm_score, assignments_submitted,
+          study_hours_per_day, participation_score, prev_gpa,
+          absences, gender, department</code>
+        </p>
+        <form action="/batch" method="POST" enctype="multipart/form-data">
+          <input type="file" name="csv_file" accept=".csv" class="form-control mb-3" required>
+          <button type="submit" class="btn btn-outline-primary w-100 fw-bold">
+            📥 Upload & Download Results
+          </button>
+        </form>
+      </div>
+
+      <div class="card p-4">
+        <h5 class="section-title mb-3">Model Info</h5>
+        <table class="table table-sm table-borderless mb-0">
+          <tr><td class="text-muted">Algorithm</td><td><strong>Random Forest</strong></td></tr>
+          <tr><td class="text-muted">Accuracy</td><td><strong>88.4%</strong></td></tr>
+          <tr><td class="text-muted">F1-Score</td><td><strong>86.8%</strong></td></tr>
+          <tr><td class="text-muted">Training data</td><td><strong>1,500 records</strong></td></tr>
+          <tr><td class="text-muted">CV Folds</td><td><strong>10</strong></td></tr>
+        </table>
+        <hr>
+        <p class="small mb-1"><span class="badge badge-pass text-white">Pass</span> Score ≥ 60%</p>
+        <p class="small mb-1"><span class="badge badge-risk text-white">At-Risk</span> Score 40–59%</p>
+        <p class="small mb-0"><span class="badge badge-fail text-white">Fail</span> Score &lt; 40%</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
